@@ -39,13 +39,25 @@ final class GlobalSlugGuard
         ?string $ignoreType = null,
         int|string|null $ignoreId = null,
     ): ?array {
+        return $this->conflicts($slug, $ignoreType, $ignoreId)[0] ?? null;
+    }
+
+    /**
+     * @return list<array{type: string, id: int|string}>
+     */
+    public function conflicts(
+        string $slug,
+        ?string $ignoreType = null,
+        int|string|null $ignoreId = null,
+    ): array {
         $slug = trim($slug);
 
         if ($slug === '') {
-            return null;
+            return [];
         }
 
         $locales = $this->registry->locales();
+        $conflicts = [];
 
         foreach ($this->contentTypes() as $type => $modelClass) {
             $query = $this->slugQuery($modelClass, $slug, $locales);
@@ -54,10 +66,8 @@ final class GlobalSlugGuard
                 $query->whereKeyNot($ignoreId);
             }
 
-            $id = $query->value((new $modelClass)->getKeyName());
-
-            if ($id !== null) {
-                return ['type' => $type, 'id' => $id];
+            foreach ($query->pluck((new $modelClass)->getKeyName()) as $id) {
+                $conflicts[] = ['type' => $type, 'id' => $id];
             }
         }
 
@@ -74,13 +84,11 @@ final class GlobalSlugGuard
             $nodeQuery->whereKeyNot($ignoreId);
         }
 
-        $nodeId = $nodeQuery->value('id');
-
-        if ($nodeId !== null) {
-            return ['type' => self::MENU_NODE_TYPE, 'id' => $nodeId];
+        foreach ($nodeQuery->pluck('id') as $nodeId) {
+            $conflicts[] = ['type' => self::MENU_NODE_TYPE, 'id' => $nodeId];
         }
 
-        return null;
+        return $conflicts;
     }
 
     /**

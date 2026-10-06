@@ -717,6 +717,7 @@ class ManageMenu extends Page
                     }),
                 TextInput::make("slug.{$locale}")
                     ->label(__('filament-menu::menu.fields.slug'))
+                    ->allowHtmlValidationMessages()
                     ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_NODE)
                     ->dehydrated(fn (Get $get): bool => $get('type') === MenuItem::TYPE_NODE)
                     ->required(fn (Get $get): bool => $get('type') === MenuItem::TYPE_NODE),
@@ -763,13 +764,18 @@ class ManageMenu extends Page
             }
 
             if ($guard->isTaken($value, GlobalSlugGuard::MENU_NODE_TYPE, $ignoreId)) {
-                $messages["data.slug.{$locale}"] = __('filament-menu::menu.validation.unique_content_slug');
+                $messages["data.slug.{$locale}"] = $this->duplicateSlugMessage($value, $ignoreId);
             }
         }
 
         if ($messages !== []) {
             throw ValidationException::withMessages($messages);
         }
+    }
+
+    protected function duplicateSlugMessage(string $slug, ?int $ignoreId): string
+    {
+        return __('filament-menu::menu.validation.unique_content_slug');
     }
 
     /**
