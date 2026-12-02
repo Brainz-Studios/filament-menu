@@ -93,6 +93,7 @@ class ManageMenu extends Page
     {
         return $schema
             ->columns(1)
+            ->partiallyRender()
             ->schema([
                 Select::make('parent_id')
                     ->label(__('filament-menu::menu.fields.parent'))

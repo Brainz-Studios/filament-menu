@@ -8,7 +8,11 @@
 
         <div>
             <x-filament::section :heading="$editing ? __('filament-menu::menu.edit_item') : __('filament-menu::menu.new_item')">
-                <form wire:submit="save" class="space-y-4">
+                <form
+                    wire:submit="save"
+                    wire:key="menu-item-form-{{ $editing ? 'edit' : 'new' }}-{{ $editItemId ?? 0 }}-{{ $data['type'] ?? '' }}-{{ $data['linkable_type'] ?? '' }}-{{ $data['parent_id'] ?? 'root' }}"
+                    class="space-y-4"
+                >
                     {{ $this->form }}
 
                     <div class="flex gap-2">

@@ -26,6 +26,8 @@ class FilamentMenuServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations/move_menu_item_cta_to_ctas.php');
+
         $this->publishes([
             __DIR__.'/../resources/js/Sortable.min.js' => public_path('vendor/filament-menu/Sortable.min.js'),
         ], 'filament-menu-assets');
