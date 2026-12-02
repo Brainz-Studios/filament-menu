@@ -8,12 +8,12 @@ use BrainzStudios\FilamentMenu\Services\GlobalSlugGuard;
 use BrainzStudios\FilamentMenu\Services\LinkableRegistry;
 use BrainzStudios\FilamentMenu\Services\MenuPathBuilder;
 use BrainzStudios\FilamentMenu\Support\AutoSlug;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -72,10 +72,7 @@ class ManageMenu extends Page
             'target' => '_self',
             'is_published' => true,
             'external_link' => [],
-            'cta_type' => null,
-            'cta_target' => '_self',
-            'cta_label' => [],
-            'cta_external_link' => [],
+            'ctas' => [],
         ]);
         $this->loadTree();
     }
@@ -117,12 +114,7 @@ class ManageMenu extends Page
                         $set('linkable_type', null);
                         $set('link', null);
                         $set('external_link', []);
-                        $set('cta_type', null);
-                        $set('cta_linkable_type', null);
-                        $set('cta_link', null);
-                        $set('cta_label', []);
-                        $set('cta_external_link', []);
-                        $set('cta_target', '_self');
+                        $set('ctas', []);
                     }),
                 TranslatableTabs::make($this->labelSlugTabs()),
                 Select::make('linkable_type')
@@ -163,55 +155,7 @@ class ManageMenu extends Page
                     ])
                     ->default('_self')
                     ->visible(fn (Get $get): bool => in_array($get('type'), [MenuItem::TYPE_INTERNAL, MenuItem::TYPE_EXTERNAL], true)),
-                Section::make(__('filament-menu::menu.fields.cta'))
-                    ->schema([
-                        Select::make('cta_type')
-                            ->label(__('filament-menu::menu.fields.cta_type'))
-                            ->placeholder(__('filament-menu::menu.fields.cta_type_options.none'))
-                            ->options([
-                                MenuItem::TYPE_INTERNAL => __('filament-menu::menu.fields.link_type_options.internal'),
-                                MenuItem::TYPE_EXTERNAL => __('filament-menu::menu.fields.link_type_options.external'),
-                            ])
-                            ->nullable()
-                            ->live()
-                            ->afterStateUpdated(function (Set $set): void {
-                                $set('cta_linkable_type', null);
-                                $set('cta_link', null);
-                                $set('cta_label', []);
-                                $set('cta_external_link', []);
-                            }),
-                        Select::make('cta_linkable_type')
-                            ->label(__('filament-menu::menu.fields.linkable_type'))
-                            ->options(fn (): array => $this->linkableTypeOptions())
-                            ->required()
-                            ->live()
-                            ->visible(fn (Get $get): bool => $get('cta_type') === MenuItem::TYPE_INTERNAL)
-                            ->afterStateUpdated(function (Set $set): void {
-                                $set('cta_link', null);
-                            }),
-                        Select::make('cta_link')
-                            ->label(__('filament-menu::menu.fields.link_target'))
-                            ->options(fn (): array => $this->internalLinkOptions($this->currentCtaLinkableType()))
-                            ->searchable()
-                            ->native(false)
-                            ->getOptionLabelUsing(fn ($value): ?string => $this->resolveLinkOptionLabel(
-                                is_string($value) ? $value : null,
-                            ))
-                            ->required()
-                            ->visible(fn (): bool => ($this->data['cta_type'] ?? null) === MenuItem::TYPE_INTERNAL && filled($this->currentCtaLinkableType()))
-                            ->dehydrated(fn (): bool => ($this->data['cta_type'] ?? null) === MenuItem::TYPE_INTERNAL)
-                            ->key(fn (): string => 'menu-cta-link-target-'.($this->currentCtaLinkableType() ?? 'none')),
-                        Select::make('cta_target')
-                            ->label(__('filament-menu::menu.fields.target_window'))
-                            ->options([
-                                '_self' => __('filament-menu::menu.fields.target_options._self'),
-                                '_blank' => __('filament-menu::menu.fields.target_options._blank'),
-                            ])
-                            ->default('_self')
-                            ->visible(fn (Get $get): bool => in_array($get('cta_type'), [MenuItem::TYPE_INTERNAL, MenuItem::TYPE_EXTERNAL], true)),
-                    ])
-                    ->visible(fn (Get $get): bool => $this->nodeCtaIsVisible($get))
-                    ->columnSpanFull(),
+                $this->nodeCtaRepeater(),
                 Toggle::make('is_published')
                     ->label(__('filament-menu::menu.fields.is_published'))
                     ->default(true),
@@ -349,10 +293,7 @@ class ManageMenu extends Page
             'linkable_type' => null,
             'target' => '_self',
             'is_published' => true,
-            'cta_type' => null,
-            'cta_target' => '_self',
-            'cta_label' => [],
-            'cta_external_link' => [],
+            'ctas' => [],
         ]);
     }
 
@@ -573,12 +514,7 @@ class ManageMenu extends Page
             'linkable_type' => null,
             'link' => null,
             'external_link' => [],
-            'cta_type' => null,
-            'cta_linkable_type' => null,
-            'cta_link' => null,
-            'cta_label' => [],
-            'cta_external_link' => [],
-            'cta_target' => '_self',
+            'ctas' => [],
         ]);
     }
 
@@ -728,18 +664,6 @@ class ManageMenu extends Page
                     ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
                     ->dehydrated(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
                     ->required(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL),
-                TextInput::make("cta_label.{$locale}")
-                    ->label(__('filament-menu::menu.fields.cta_label'))
-                    ->visible(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL)
-                    ->dehydrated(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL)
-                    ->required(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL),
-                TextInput::make("cta_external_link.{$locale}")
-                    ->label(__('filament-menu::menu.fields.cta_url'))
-                    ->url()
-                    ->placeholder('https://example.com')
-                    ->visible(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL)
-                    ->dehydrated(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL)
-                    ->required(fn (Get $get): bool => $this->nodeCtaIsVisible($get) && $get('cta_type') === MenuItem::TYPE_EXTERNAL),
             ];
         }
 
@@ -856,6 +780,101 @@ class ManageMenu extends Page
         return $data;
     }
 
+    protected function nodeCtaRepeater(): Repeater
+    {
+        return Repeater::make('ctas')
+            ->label(__('filament-menu::menu.fields.cta'))
+            ->schema($this->nodeCtaItemSchema())
+            ->maxItems(MenuItem::nodeCtaMax())
+            ->defaultItems(0)
+            ->reorderable()
+            ->addActionLabel(__('filament-menu::menu.fields.cta_add'))
+            ->itemLabel(fn (): string => __('filament-menu::menu.fields.cta_item'))
+            ->visible(fn (Get $get): bool => $this->nodeCtaIsVisible($get))
+            ->columnSpanFull();
+    }
+
+    /**
+     * @return list<Select|TextInput>
+     */
+    protected function nodeCtaItemSchema(): array
+    {
+        $schema = [
+            Select::make('type')
+                ->label(__('filament-menu::menu.fields.cta_type'))
+                ->placeholder(__('filament-menu::menu.fields.cta_type_options.none'))
+                ->options([
+                    MenuItem::TYPE_INTERNAL => __('filament-menu::menu.fields.link_type_options.internal'),
+                    MenuItem::TYPE_EXTERNAL => __('filament-menu::menu.fields.link_type_options.external'),
+                ])
+                ->nullable()
+                ->live()
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('linkable_type', null);
+                    $set('link', null);
+                    $set('label', []);
+                    $set('external_link', []);
+                }),
+            Select::make('linkable_type')
+                ->label(__('filament-menu::menu.fields.linkable_type'))
+                ->options(fn (): array => $this->linkableTypeOptions())
+                ->required()
+                ->live()
+                ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_INTERNAL)
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('link', null);
+                }),
+            Select::make('link')
+                ->label(__('filament-menu::menu.fields.link_target'))
+                ->options(fn (Get $get): array => $this->internalLinkOptions($this->stringState($get('linkable_type'))))
+                ->searchable()
+                ->native(false)
+                ->getOptionLabelUsing(fn ($value): ?string => $this->resolveLinkOptionLabel(
+                    is_string($value) ? $value : null,
+                ))
+                ->helperText(function (Get $get): ?string {
+                    $type = $this->stringState($get('linkable_type'));
+
+                    if ($type === null || $this->internalLinkOptions($type) !== []) {
+                        return null;
+                    }
+
+                    return __('filament-menu::menu.fields.link_target_empty');
+                })
+                ->required()
+                ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_INTERNAL && $this->stringState($get('linkable_type')) !== null)
+                ->dehydrated(fn (Get $get): bool => $get('type') === MenuItem::TYPE_INTERNAL)
+                ->key(fn (Get $get): string => 'menu-cta-link-target-'.($this->stringState($get('linkable_type')) ?? 'none')),
+            Select::make('target')
+                ->label(__('filament-menu::menu.fields.target_window'))
+                ->options([
+                    '_self' => __('filament-menu::menu.fields.target_options._self'),
+                    '_blank' => __('filament-menu::menu.fields.target_options._blank'),
+                ])
+                ->default('_self')
+                ->visible(fn (Get $get): bool => in_array($get('type'), [MenuItem::TYPE_INTERNAL, MenuItem::TYPE_EXTERNAL], true)),
+        ];
+
+        foreach (config('filament-menu.locales', ['cs', 'en']) as $locale) {
+            $localeLabel = TranslatableTabs::localeLabel($locale);
+
+            $schema[] = TextInput::make("label.{$locale}")
+                ->label(__('filament-menu::menu.fields.cta_label').' ('.$localeLabel.')')
+                ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
+                ->dehydrated(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
+                ->required(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL);
+            $schema[] = TextInput::make("external_link.{$locale}")
+                ->label(__('filament-menu::menu.fields.cta_url').' ('.$localeLabel.')')
+                ->url()
+                ->placeholder('https://example.com')
+                ->visible(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
+                ->dehydrated(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL)
+                ->required(fn (Get $get): bool => $get('type') === MenuItem::TYPE_EXTERNAL);
+        }
+
+        return $schema;
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @param  list<string>  $locales
@@ -863,63 +882,93 @@ class ManageMenu extends Page
      */
     protected function normalizeNodeCta(array $data, array $locales): array
     {
-        unset($data['cta_linkable_type']);
-
         $parentId = $data['parent_id'] ?? null;
         $allowed = ($data['type'] ?? null) === MenuItem::TYPE_NODE
             && MenuItem::allowsNodeCta($this->depthForParentId($parentId));
-        $ctaType = $data['cta_type'] ?? null;
+        $items = is_array($data['ctas'] ?? null) ? $data['ctas'] : [];
 
-        if (! $allowed || ! in_array($ctaType, [MenuItem::TYPE_INTERNAL, MenuItem::TYPE_EXTERNAL], true)) {
-            $data['cta_type'] = null;
-            $data['cta_link'] = null;
-            $data['cta_label'] = null;
-            $data['cta_target'] = '_self';
-            unset($data['cta_external_link']);
+        if (! $allowed) {
+            $data['ctas'] = [];
 
             return $data;
         }
 
-        if ($ctaType === MenuItem::TYPE_EXTERNAL) {
-            $external = is_array($data['cta_external_link'] ?? null) ? $data['cta_external_link'] : [];
-            $translations = [];
+        $normalized = [];
 
-            foreach ($locales as $locale) {
-                $translations[$locale] = is_string($external[$locale] ?? null)
-                    ? $external[$locale]
-                    : '';
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
             }
 
-            $data['cta_link'] = $translations;
+            $cta = $this->normalizeNodeCtaItem($item, $locales);
 
-            $label = is_array($data['cta_label'] ?? null) ? $data['cta_label'] : [];
+            if ($cta === null) {
+                continue;
+            }
+
+            $normalized[] = $cta;
+
+            if (count($normalized) >= MenuItem::nodeCtaMax()) {
+                break;
+            }
+        }
+
+        $data['ctas'] = $normalized;
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @param  list<string>  $locales
+     * @return array{type: string, target: string, link: array<string, string>, label: array<string, string>|null}|null
+     */
+    protected function normalizeNodeCtaItem(array $item, array $locales): ?array
+    {
+        $ctaType = $item['type'] ?? null;
+
+        if (! in_array($ctaType, [MenuItem::TYPE_INTERNAL, MenuItem::TYPE_EXTERNAL], true)) {
+            return null;
+        }
+
+        $target = ($item['target'] ?? '_self') === '_blank' ? '_blank' : '_self';
+
+        if ($ctaType === MenuItem::TYPE_EXTERNAL) {
+            $external = is_array($item['external_link'] ?? null) ? $item['external_link'] : [];
+            $label = is_array($item['label'] ?? null) ? $item['label'] : [];
+            $linkTranslations = [];
             $labelTranslations = [];
 
             foreach ($locales as $locale) {
+                $linkTranslations[$locale] = is_string($external[$locale] ?? null)
+                    ? $external[$locale]
+                    : '';
                 $labelTranslations[$locale] = is_string($label[$locale] ?? null)
                     ? $label[$locale]
                     : '';
             }
 
-            $data['cta_label'] = $labelTranslations;
-        } else {
-            $link = is_string($data['cta_link'] ?? null) ? $data['cta_link'] : '';
-            $translations = [];
-
-            foreach ($locales as $locale) {
-                $translations[$locale] = $link;
-            }
-
-            $data['cta_link'] = $translations;
-            $data['cta_label'] = null;
+            return [
+                'type' => $ctaType,
+                'target' => $target,
+                'link' => $linkTranslations,
+                'label' => $labelTranslations,
+            ];
         }
 
-        $target = $data['cta_target'] ?? '_self';
-        $data['cta_target'] = $target === '_blank' ? '_blank' : '_self';
-        $data['cta_type'] = $ctaType;
-        unset($data['cta_external_link']);
+        $link = is_string($item['link'] ?? null) ? $item['link'] : '';
+        $translations = [];
 
-        return $data;
+        foreach ($locales as $locale) {
+            $translations[$locale] = $link;
+        }
+
+        return [
+            'type' => $ctaType,
+            'target' => $target,
+            'link' => $translations,
+            'label' => null,
+        ];
     }
 
     protected function nodeCtaIsVisible(Get $get): bool
@@ -939,33 +988,47 @@ class ManageMenu extends Page
         return $parent instanceof MenuItem ? $parent->depth() + 1 : 1;
     }
 
-    protected function currentCtaLinkableType(): ?string
+    protected function stringState(mixed $value): ?string
     {
-        $type = $this->data['cta_linkable_type'] ?? null;
-
-        return is_string($type) && $type !== '' ? $type : null;
+        return is_string($value) && $value !== '' ? $value : null;
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{ctas: list<array<string, mixed>>}
      */
     protected function ctaFormState(MenuItem $item): array
     {
+        /** @var list<string> $locales */
         $locales = config('filament-menu.locales', ['cs', 'en']);
         $primaryLocale = $locales[0] ?? 'cs';
-        $translations = $item->getTranslations('cta_link');
-        $isExternal = $item->cta_type === MenuItem::TYPE_EXTERNAL;
-        $internalLink = $item->cta_type === MenuItem::TYPE_INTERNAL
-            ? (string) ($translations[$primaryLocale] ?? collect($translations)->first() ?? '')
-            : null;
+        $ctas = is_array($item->ctas) ? $item->ctas : [];
+        $state = [];
+
+        foreach ($ctas as $cta) {
+            if (! is_array($cta)) {
+                continue;
+            }
+
+            $type = $cta['type'] ?? null;
+            $link = is_array($cta['link'] ?? null) ? $cta['link'] : [];
+            $label = is_array($cta['label'] ?? null) ? $cta['label'] : [];
+            $isExternal = $type === MenuItem::TYPE_EXTERNAL;
+            $internalLink = $type === MenuItem::TYPE_INTERNAL
+                ? (string) ($link[$primaryLocale] ?? collect($link)->first(fn ($value): bool => is_string($value) && $value !== '') ?? '')
+                : null;
+
+            $state[] = [
+                'type' => $type,
+                'linkable_type' => MenuItem::parseInternalLink($internalLink)['type'] ?? null,
+                'link' => $internalLink,
+                'label' => $isExternal ? $label : [],
+                'external_link' => $isExternal ? $link : [],
+                'target' => ($cta['target'] ?? '_self') === '_blank' ? '_blank' : '_self',
+            ];
+        }
 
         return [
-            'cta_type' => $item->cta_type,
-            'cta_linkable_type' => MenuItem::parseInternalLink($internalLink)['type'] ?? null,
-            'cta_link' => $internalLink,
-            'cta_label' => $isExternal ? $item->getTranslations('cta_label') : [],
-            'cta_external_link' => $isExternal ? $translations : [],
-            'cta_target' => $item->cta_target ?: '_self',
+            'ctas' => $state,
         ];
     }
 

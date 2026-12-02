@@ -51,6 +51,17 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Node page CTA count
+    |--------------------------------------------------------------------------
+    |
+    | How many call-to-actions a node page may store. Values are clamped
+    | to 1–3. `node_cta_level` still decides whether the fields are shown.
+    |
+    */
+    'node_cta_max' => 3,
+
+    /*
+    |--------------------------------------------------------------------------
     | Optional label resolver for Filament internal-link options
     |--------------------------------------------------------------------------
     |

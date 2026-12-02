@@ -21,6 +21,7 @@ type MenuItem {
     linkable: MenuLinkable @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveMenuLinkable")
     target: String!
     cta: MenuItemCta @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveMenuItemCta")
+    ctas: [MenuItemCta!]! @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveMenuItemCtas")
     sort_order: Int!
     is_published: Boolean!
     created_at: DateTime!
@@ -40,6 +41,7 @@ type MenuNode {
     id: ID!
     label: String!
     cta: MenuItemCta @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveMenuItemCta")
+    ctas: [MenuItemCta!]! @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveMenuItemCtas")
     slug: LocalizedString
     menu_url: String @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveEntityMenuUrl")
     breadcrumbs: Breadcrumbs! @field(resolver: "BrainzStudios\\FilamentMenu\\GraphQL\\Resolvers\\ResolveEntityBreadcrumbs")

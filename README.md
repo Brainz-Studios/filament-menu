@@ -51,14 +51,16 @@ $panel->plugin(FilamentMenuPlugin::make());
 ],
 ```
 
-Node pages can carry one call-to-action. `node_cta_level` controls which levels show the CTA fields in the admin:
+Node pages can carry several call-to-actions. `node_cta_level` controls which levels show the CTA fields in the admin:
 
 - `0` — CTA is off
 - `1` — first level only
 - `2` — first and second level
 - `-1` — every level
 
-The CTA is an internal link (one content item, shared by all locales) or an external URL stored per locale. An external CTA also has a label per locale.
+`node_cta_max` is how many CTAs a node may store. The value is clamped to 1–3 and defaults to 3.
+
+Each CTA is an internal link (one content item, shared by all locales) or an external URL stored per locale. An external CTA also has a label per locale. GraphQL exposes the list as `ctas`. `cta` is the first valid item in that list, so existing queries keep working.
 
 Expected on linkable models:
 

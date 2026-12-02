@@ -20,6 +20,7 @@ class FilamentMenuServiceProvider extends PackageServiceProvider
                 'make_menu_item_link_translatable',
                 'add_cta_to_menu_items_table',
                 'add_cta_label_to_menu_items_table',
+                'move_menu_item_cta_to_ctas',
             );
     }
 

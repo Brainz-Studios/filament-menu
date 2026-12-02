@@ -63,6 +63,8 @@ return [
         'link_target_empty' => 'Pro tento datový typ nejsou žádné položky.',
         'url' => 'URL',
         'cta' => 'CTA',
+        'cta_add' => 'Přidat CTA',
+        'cta_item' => 'CTA',
         'cta_type' => 'CTA',
         'cta_label' => 'Popisek CTA',
         'cta_url' => 'CTA URL',

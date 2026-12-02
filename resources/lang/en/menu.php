@@ -63,6 +63,8 @@ return [
         'link_target_empty' => 'No items are available for this content type.',
         'url' => 'URL',
         'cta' => 'CTA',
+        'cta_add' => 'Add CTA',
+        'cta_item' => 'CTA',
         'cta_type' => 'CTA',
         'cta_label' => 'CTA label',
         'cta_url' => 'CTA URL',
